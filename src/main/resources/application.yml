@@ -1,10 +1,14 @@
 spring:
   # 数据源配置
   datasource:
-    url: jdbc:sqlite:./capsule.db
+    url: jdbc:sqlite:./schema.sql
     driver-class-name: org.sqlite.JDBC
     username:
     password:
+  sql:
+    init:
+      mode: always  # 总是执行初始化脚本
+      schema-locations: classpath:schema.sql
 
   # JPA 配置
   jpa:

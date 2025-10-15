@@ -23,13 +23,15 @@ public class CapsuleService {
 
     private final CapsuleRepository capsuleRepository;
     private final FileStorageService fileStorageService;
+    private final  InvitationService invitationService;
     private final String baseUrl;
 
     public CapsuleService(CapsuleRepository capsuleRepository,
                           FileStorageService fileStorageService,
-                          @Value("${app.base-url}") String baseUrl) {
+                          InvitationService invitationService, @Value("${app.base-url}") String baseUrl) {
         this.capsuleRepository = capsuleRepository;
         this.fileStorageService = fileStorageService;
+        this.invitationService = invitationService;
         this.baseUrl = baseUrl;
     }
 
@@ -130,4 +132,19 @@ public class CapsuleService {
             System.err.println("文件清理失败: " + e.getMessage());
         }
     }
+
+    public Capsule updateCapsule(Capsule capsule) {
+        return capsuleRepository.save(capsule);
+    }
+    public Capsule createCapsuleWithInvitation(Capsule capsule, MultipartFile imageFile,
+                                               String recipientContact) throws IOException {
+        // 保存胶囊
+        Capsule savedCapsule = createCapsule(capsule, imageFile);
+        // 如果有接收人联系方式，创建邀请
+        if (recipientContact != null && !recipientContact.isEmpty()) {
+            invitationService.createInvitation(savedCapsule.getId(), recipientContact);
+        }
+        return savedCapsule;
+    }
+
 }

@@ -37,6 +37,10 @@ public class Capsule {
     @Column(name = "is_unlocked")
     private Boolean isUnlocked = false;
 
+    // 新增字段：接收人ID（微信OpenID或联系方式）
+    @Column(name = "recipient_id")
+    private String recipientId;
+
     // 构造方法
     public Capsule() {
         this.createdAt = LocalDateTime.now();
@@ -105,6 +109,15 @@ public class Capsule {
 
     public void setIsUnlocked(Boolean isUnlocked) {
         this.isUnlocked = isUnlocked;
+    }
+
+    // 新增 Getter 和 Setter
+    public String getRecipientId() {
+        return recipientId;
+    }
+
+    public void setRecipientId(String recipientId) {
+        this.recipientId = recipientId;
     }
 
     // 检查是否已经解锁

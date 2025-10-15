@@ -301,6 +301,11 @@
                     <input type="file" id="image" name="image" accept="image/*">
                 </div>
 
+                <div class="form-group">
+                    <label for="recipientContact">接收人联系方式（手机号/邮箱，可选）</label>
+                    <input type="text" id="recipientContact" name="recipientContact"
+                           placeholder="输入手机号或邮箱，胶囊解锁后会通知对方">
+                </div>
                 <button type="submit" id="create-button">创建时光胶囊</button>
             </form>
         </div>
@@ -381,6 +386,11 @@
             if (imageFile) {
                 formData.append('imageFile', imageFile);
             }
+            // 添加接收人联系方式
+        const recipientContact = document.getElementById('recipientContact').value;
+        if (recipientContact) {
+            formData.append('recipientContact', recipientContact);
+        }
 
             console.log('发送创建请求到:', API_BASE);
             const response = await fetch(API_BASE, {

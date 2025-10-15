@@ -18,6 +18,8 @@ public class CapsuleRequest {
     @NotNull(message = "解锁时间不能为空")
     private LocalDateTime unlockTime;
 
+    private String recipientId; // 新增字段
+
     // Getter 和 Setter 方法
     public String getTitle() {
         return title;
@@ -41,5 +43,13 @@ public class CapsuleRequest {
 
     public void setUnlockTime(LocalDateTime unlockTime) {
         this.unlockTime = unlockTime;
+    }
+
+    public String getRecipientId() {
+        return recipientId;
+    }
+
+    public void setRecipientId(String recipientId) {
+        this.recipientId = recipientId;
     }
 }

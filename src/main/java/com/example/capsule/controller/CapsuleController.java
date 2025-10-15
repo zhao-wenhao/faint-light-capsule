@@ -35,12 +35,14 @@ public class CapsuleController {
     /**
      * 创建时光胶囊
      */
+    // 修改创建胶囊接口，添加recipientContact参数
     @PostMapping(consumes = {"multipart/form-data"})
     @Operation(summary = "创建时光胶囊", description = "创建一个新的时光胶囊，可以包含文字和图片")
     public ResponseEntity<CapsuleResponse> createCapsule(
             @Parameter(description = "胶囊标题") @RequestParam String title,
             @Parameter(description = "胶囊内容") @RequestParam String content,
             @Parameter(description = "解锁时间") @RequestParam String unlockTime,
+            @Parameter(description = "接收人联系方式") @RequestParam(required = false) String recipientContact,
             @Parameter(description = "图片文件") @RequestParam(required = false) MultipartFile imageFile) {
 
         try {
@@ -49,7 +51,8 @@ public class CapsuleController {
             capsule.setContent(content);
             capsule.setUnlockTime(java.time.LocalDateTime.parse(unlockTime));
 
-            Capsule savedCapsule = capsuleService.createCapsule(capsule, imageFile);
+            // 使用带邀请功能的方法
+            Capsule savedCapsule = capsuleService.createCapsuleWithInvitation(capsule, imageFile, recipientContact);
             CapsuleResponse response = new CapsuleResponse(savedCapsule, capsuleService.getBaseUrl());
 
             return ResponseEntity.status(HttpStatus.CREATED).body(response);
@@ -57,7 +60,6 @@ public class CapsuleController {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }
     }
-
     /**
      * 获取所有已解锁的胶囊
      */

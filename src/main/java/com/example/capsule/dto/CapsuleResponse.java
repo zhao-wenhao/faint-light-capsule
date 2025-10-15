@@ -15,6 +15,7 @@ public class CapsuleResponse {
     private LocalDateTime unlockTime;
     private LocalDateTime createdAt;
     private Boolean isUnlocked;
+    private String recipientId; // 新增字段
 
     // 构造方法
     public CapsuleResponse() {}
@@ -26,10 +27,10 @@ public class CapsuleResponse {
         this.unlockTime = capsule.getUnlockTime();
         this.createdAt = capsule.getCreatedAt();
         this.isUnlocked = capsule.getIsUnlocked();
+        this.recipientId = capsule.getRecipientId(); // 新增
 
         // 修复：构建完整的图片URL
         if (capsule.getImagePath() != null && !capsule.getImagePath().isEmpty()) {
-            // 确保路径正确
             String imagePath = capsule.getImagePath();
             if (imagePath.startsWith("/")) {
                 imagePath = imagePath.substring(1);
@@ -40,7 +41,6 @@ public class CapsuleResponse {
         }
     }
 
-    // Getter 和 Setter 方法
     public Long getId() {
         return id;
     }
@@ -89,11 +89,19 @@ public class CapsuleResponse {
         this.createdAt = createdAt;
     }
 
-    public Boolean getIsUnlocked() {
+    public Boolean getUnlocked() {
         return isUnlocked;
     }
 
-    public void setIsUnlocked(Boolean isUnlocked) {
-        this.isUnlocked = isUnlocked;
+    public void setUnlocked(Boolean unlocked) {
+        isUnlocked = unlocked;
+    }
+
+    public String getRecipientId() {
+        return recipientId;
+    }
+
+    public void setRecipientId(String recipientId) {
+        this.recipientId = recipientId;
     }
 }
