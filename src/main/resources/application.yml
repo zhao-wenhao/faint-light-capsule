@@ -9,6 +9,9 @@ spring:
     init:
       mode: always  # 总是执行初始化脚本
       schema-locations: classpath:schema.sql
+  h2:
+    console:
+      enabled: false
 
   # JPA 配置
   jpa:
@@ -43,6 +46,7 @@ app:
     cleanup:
       enabled: true
       max-age: 7d  # 清理7天前的临时文件
+  mock-wechat-login: true  # 启用微信登录测试模式
 
 # 日志配置
 logging:
@@ -61,3 +65,15 @@ springdoc:
     path: /swagger-ui.html
     tags-sorter: alpha
     operations-sorter: alpha
+
+
+jwt:
+  secret: mySecretKey
+  expiration: 86400000  # 24小时
+
+
+wechat:
+  app-id: wxd3bf29065ee953b8
+  app-secret: 63da12ddd0045b1950d59730deef988a
+  redirect-uri: http://localhost:8080
+  web-redirect-uri: http://localhost:8080/api/wechat/web-callback

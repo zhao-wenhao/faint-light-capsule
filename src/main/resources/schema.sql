@@ -30,6 +30,21 @@ CREATE TABLE IF NOT EXISTS user_bindings (
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 
+-- 添加用户表
+CREATE TABLE IF NOT EXISTS users (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    openid TEXT UNIQUE NOT NULL,
+    nickname TEXT,
+    avatar_url TEXT,
+    gender INTEGER,
+    city TEXT,
+    province TEXT,
+    country TEXT,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_users_openid ON users(openid);
 CREATE INDEX IF NOT EXISTS idx_invitations_token ON invitations(invite_token);
 CREATE INDEX IF NOT EXISTS idx_invitations_contact ON invitations(recipient_contact);
 CREATE INDEX IF NOT EXISTS idx_bindings_contact ON user_bindings(contact);

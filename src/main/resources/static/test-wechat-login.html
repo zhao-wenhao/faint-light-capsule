@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>微信登录测试</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        button {
+            background: #07C160;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px 5px;
+        }
+        button:hover {
+            opacity: 0.9;
+        }
+        .info {
+            background: #e8f4fd;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+        }
+        .error {
+            background: #ffebee;
+            color: #c62828;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>微信登录测试页面</h1>
+
+    <div class="info">
+        <p><strong>回调地址：</strong><span id="redirectUri">加载中...</span></p>
+        <p><strong>状态参数：</strong><span id="state">加载中...</span></p>
+    </div>
+
+    <p>这是测试模式下的微信登录页面，点击下面的按钮模拟登录：</p>
+
+    <button onclick="simulateSuccessLogin()">模拟登录成功</button>
+    <button onclick="simulateFailedLogin()">模拟登录失败</button>
+    <button onclick="goBack()">返回</button>
+
+    <div class="error" id="errorDiv" style="display: none;">
+        <p><strong>错误：</strong>无法获取URL参数，请检查页面URL是否正确。</p>
+    </div>
+
+    <script>
+        // 全局变量
+        let redirectUri = null;
+        let state = null;
+
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            try {
+                // 获取URL参数
+                const urlParams = new URLSearchParams(window.location.search);
+                redirectUri = urlParams.get('redirect_uri');
+                state = urlParams.get('state');
+
+                // 显示参数
+                document.getElementById('redirectUri').textContent = redirectUri || '未指定';
+                document.getElementById('state').textContent = state || '/';
+
+                console.log('获取到的参数 - redirect_uri:', redirectUri, 'state:', state);
+
+            } catch (error) {
+                console.error('获取URL参数失败:', error);
+                document.getElementById('errorDiv').style.display = 'block';
+                document.getElementById('redirectUri').textContent = '获取失败';
+                document.getElementById('state').textContent = '获取失败';
+            }
+        });
+
+        // 模拟登录成功
+function simulateSuccessLogin() {
+    try {
+        const code = 'test_code_' + Date.now();
+        const finalState = state || '/';
+
+        // 直接重定向到主页面并携带模拟token
+        const baseUrl = window.location.origin;
+        let callbackUrl = baseUrl;
+
+        // 添加token和openid参数
+        const token = 'mock_jwt_token_' + Date.now();
+        const openid = 'mock_openid_' + Date.now();
+
+        callbackUrl += '?token=' + token + '&openid=' + openid;
+
+        if (finalState && finalState !== '/') {
+            callbackUrl += '&state=' + encodeURIComponent(finalState);
+        }
+
+        console.log('模拟登录成功，重定向到:', callbackUrl);
+        alert('模拟登录成功！将重定向到应用...');
+        window.location.href = callbackUrl;
+    } catch (error) {
+        console.error('模拟登录失败:', error);
+        alert('模拟登录过程中发生错误: ' + error.message);
+    }
+}
+
+        // 模拟登录失败
+        function simulateFailedLogin() {
+            alert('模拟登录失败！');
+            // 可以添加失败的回调处理
+            const finalRedirect = redirectUri || 'http://localhost:8080';
+            const finalState = state || '/';
+            let callbackUrl = finalRedirect;
+            if (finalRedirect.includes('?')) {
+                callbackUrl += '&error=login_failed&state=' + encodeURIComponent(finalState);
+            } else {
+                callbackUrl += '?error=login_failed&state=' + encodeURIComponent(finalState);
+            }
+            window.location.href = callbackUrl;
+        }
+
+        // 返回
+        function goBack() {
+            window.history.back();
+        }
+    </script>
+</div>
+</body>
+</html>
