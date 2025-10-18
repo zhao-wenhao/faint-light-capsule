@@ -8,6 +8,7 @@
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
     <style>
+        /* 保留原有样式，但移除用户相关的样式 */
         * {
             margin: 0;
             padding: 0;
@@ -35,48 +36,6 @@
             color: white;
             padding: 30px;
             text-align: center;
-            position: relative;
-        }
-
-        .user-info {
-            position: absolute;
-            top: 20px;
-            right: 30px;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-
-        .user-avatar {
-            width: 40px;
-            height: 40px;
-            border-radius: 50%;
-            border: 2px solid white;
-        }
-
-        .user-name {
-            font-size: 14px;
-            color: white;
-        }
-
-        .logout-btn {
-            background: #ff4757;
-            border: none;
-            color: white;
-            padding: 8px 12px;
-            border-radius: 5px;
-            cursor: pointer;
-            font-size: 12px;
-        }
-
-        .login-btn {
-            background: #07C160;
-            border: none;
-            color: white;
-            padding: 10px 20px;
-            border-radius: 5px;
-            cursor: pointer;
-            font-size: 14px;
         }
 
         h1 {
@@ -87,7 +46,6 @@
         .subtitle {
             font-size: 1.2em;
             opacity: 0.9;
-            margin-bottom: 15px;
         }
 
         main {
@@ -222,17 +180,17 @@
 
         .capsule-content {
             flex: 1;
-            color: #34495e;
+            color:34495e;
             line-height: 1.6;
             word-wrap: break-word;
         }
 
         .capsule-image {
-            width: 120px;
+            width: 120;
             height: 100px;
             object-fit: cover;
             border-radius: 6px;
-            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
+            box-shadow: 0 2px 4 rgba(0, 0, 0, 0.08);
         }
 
         .capsule-meta {
@@ -240,20 +198,19 @@
             color: #7f8c8d;
             background: #f8f0f5;
             padding: 10px;
-            border-radius: 6px;
+            border-radius: px;
             margin-top: 10px;
         }
 
         .capsule-status {
             font-size: 0.9em;
-            font-weight: bold;
-            padding: 4px 8px;
+            font-weight: bold            padding: 4px 8px;
             border-radius: 4px;
             margin-left: 10px;
         }
 
         .status-unlocked {
-            color: #28a745;
+ color: #28a745;
             background: #d4edda;
         }
 
@@ -265,10 +222,10 @@
         .lock-message {
             margin-top: 10px;
             padding: 8px;
-            background: #fff0f5;
+            background:fff0f5;
             border-radius: 4px;
             border: 1px solid #ffc2de;
-            font-size: 0.9em;
+            font-size: 0.em;
         }
 
         .message {
@@ -297,34 +254,10 @@
         }
 
         .no-capsules {
-            text-align: center;
+            text: center;
             padding: 40px;
             color: #666;
             font-style: italic;
-        }
-
-        .login-prompt {
-            text-align: center;
-            padding: 40px;
-            background: #f8f9fa;
-            border-radius: 10px;
-            margin: 20px 0;
-        }
-
-        .login-prompt h3 {
-            color: #ff66b2;
-            margin-bottom: 15px;
-        }
-
-        .qr-code {
-            width: 150px;
-            height: 150px;
-            margin: 20px auto;
-            background: #f0f0f0;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            border-radius: 10px;
         }
 
         @media (max-width: 768px) {
@@ -345,12 +278,6 @@
             .tab {
                 padding: 10px 20px;
             }
-
-            .user-info {
-                position: static;
-                justify-content: center;
-                margin-top: 15px;
-            }
         }
     </style>
 </head>
@@ -359,115 +286,60 @@
     <header>
         <h1>时光胶囊</h1>
         <p class="subtitle">写给未来的自己</p>
-
-        <div class="user-info" id="user-info" style="display: none;">
-            <img id="user-avatar" class="user-avatar" src="" alt="用户头像">
-            <span id="user-name" class="user-name"></span>
-            <button class="logout-btn" onclick="logout()">退出</button>
-        </div>
-
-        <button class="login-btn" id="login-btn" onclick="getWeChatQRCode()" style="display: none;">
-            🎯 微信登录
-        </button>
     </header>
 
     <main>
-        <div id="login-prompt" class="login-prompt" style="display: none;">
-            <h3>请先登录</h3>
-            <p>登录后可以创建和查看时光胶囊</p>
-            <div class="qr-code">
-                <span>微信扫码登录</span>
-            </div>
-            <button class="login-btn" onclick="getWeChatQRCode()">
-                🎯 点击进行微信登录
-            </button>
+        <div class="tabs">
+            <div class="tab active" onclick="switchTab('create')">创建胶囊</div>
+            <div class="tab" onclick="switchTab('view')">查看胶囊</div>
         </div>
 
-        <div id="main-content" style="display: none;">
-            <div class="tabs">
-                <div class="tab active" onclick="switchTab('create')">创建胶囊</div>
-                <div class="tab" onclick="switchTab('view')">查看胶囊</div>
-                <div class="tab" onclick="switchTab('profile')">个人中心</div>
-            </div>
+        <div id="create" class="content active">
+            <div id="create-message"></div>
 
-            <div id="create" class="content active">
-                <div id="create-message"></div>
-
-                <form id="create-form">
-                    <div class="form-group">
-                        <label for="title">标题 *</label>
-                        <input type="text" id="title" name="title" required maxlength="50">
-                    </div>
-
-                    <div class="form-group">
-                        <label for="content">内容 *</label>
-                        <textarea id="content" name="content" required maxlength="1000"
-                                  placeholder="写下你想对未来的自己说的话..."></textarea>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="unlockTime">解锁时间 *</label>
-                        <input type="datetime-local" id="unlockTime" name="unlockTime" required>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="image">图片（可选）</label>
-                        <input type="file" id="image" name="image" accept="image/*">
-                        <small style="color: #666;">支持 JPG、PNG 格式，最大 10MB</small>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="recipientContact">接收人联系方式（手机号/邮箱，可选）</label>
-                        <input type="text" id="recipientContact" name="recipientContact"
-                               placeholder="输入手机号或邮箱，胶囊解锁后会通知对方">
-                    </div>
-                    <button type="submit" id="create-button">创建时光胶囊</button>
-                </form>
-            </div>
-
-            <div id="view" class="content">
-                <div id="view-message"></div>
+            <form id="create-form">
                 <div class="form-group">
-                    <input type="text" id="search-input" placeholder="搜索胶囊标题或内容..."
-                           oninput="filterCapsules()" style="max-width: 300px;">
+                    <label for="title">标题 *</label>
+                    <input type="text" id="title" name="title" required maxlength="50">
                 </div>
-                <div id="capsules-loading" class="loading">加载中...</div>
-                <div id="no-capsules" class="no-capsules" style="display: none;">
-                    还没有创建任何时光胶囊
-                </div>
-                <div id="capsules-list" class="capsule-list"></div>
-            </div>
 
-            <div id="profile" class="content">
-                <div class="user-profile">
-                    <h3>个人信息</h3>
-                    <div class="profile-info">
-                        <img id="profile-avatar" class="user-avatar" src="" alt="头像"
-                             style="width: 80px; height: 80px; margin-bottom: 15px;">
-                        <div class="profile-detail">
-                            <p><strong>昵称：</strong><span id="profile-nickname">未设置</span></p>
-                            <p><strong>OpenID：</strong><span id="profile-openid"></span></p>
-                            <p><strong>注册时间：</strong><span id="profile-created"></span></p>
-                        </div>
-                    </div>
-
-                    <h3 style="margin-top: 30px;">我的胶囊统计</h3>
-                    <div class="stats">
-                        <div class="stat-item">
-                            <span class="stat-number" id="total-capsules">0</span>
-                            <span class="stat-label">总胶囊数</span>
-                        </div>
-                        <div class="stat-item">
-                            <span class="stat-number" id="unlocked-capsules">0</span>
-                            <span class="stat-label">已解锁</span>
-                        </div>
-                        <div class="stat-item">
-                            <span class="stat-number" id="locked-capsules">0</span>
-                            <span class="stat-label">未解锁</span>
-                        </div>
-                    </div>
+                <div class="form-group">
+                    <label for="content">内容 *</label>
+                    <textarea id="content" name="content" required maxlength="1000"
+                              placeholder="写下你想对未来的自己说的话..."></textarea>
                 </div>
+
+                <div class="form-group">
+                    <label for="unlockTime">解锁时间 *</label>
+                    <input type="datetime-local" id="unlockTime" name="unlockTime" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="image">图片（可选）</label>
+                    <input type="file" id="image" name="image" accept="image/*">
+                    <small style="color: #666;">支持 JPG、PNG 格式，最大 10MB</small>
+                </div>
+
+                <div class="form-group">
+                    <label for="recipientContact">接收人联系方式（手机号/邮箱，可选）</label>
+                    <input type="text" id="recipientContact" name="recipientContact"
+                           placeholder="输入手机号或邮箱，胶囊解锁后会通知对方">
+                </div>
+                <button type="submit" id="create-button">创建时光胶囊</button>
+            </form>
+        </div>
+
+        <div id="view" class="content">
+            <div id="view-message"></div>
+            <div class="form-group">
+                <input type="text" id="search-input" placeholder="搜索胶囊标题或内容..."
+                       oninput="filterCapsules()" style="max-width: 300px;">
             </div>
+            <div id="capsules-loading" class="loading">加载中...</div>
+            <div id="no-capsules" class="no-capsules" style="display: none;">
+                还没有创建任何时光胶囊
+            </div>
+            <div id="capsules-list" class="capsule-list"></div>
         </div>
     </main>
 </div>
@@ -477,280 +349,25 @@
 
     // API基础地址
     const API_BASE = '/api';
-    let currentUser = null;
-    let jwtToken = localStorage.getItem('jwtToken');
 
-    // 获取微信登录二维码
-async function getWeChatQRCode() {
-    try {
-        console.log('请求微信登录URL...');
-        const response = await fetch(`${API_BASE}/wechat/web-login-url`, {
-            method: 'GET',
-            headers: {
-                'Content-Type': 'application/json'
-            }
-        });
+    // 页面加载完成后的初始化
+    document.addEventListener('DOMContentLoaded', function() {
+        console.log('页面加载完成');
 
-        if (response.ok) {
-            const authUrl = await response.text();
-            console.log('微信登录URL:', authUrl);
+        // 设置默认解锁时间为明天
+        const tomorrow = new Date();
+        tomorrow.setDate(tomorrow.getDate() + 1);
+        document.getElementById('unlockTime').value = tomorrow.toISOString().slice(0, 16);
 
-            // 检查URL是否有效
-            if (authUrl && authUrl.includes('appid=')) {
-                // 创建新窗口打开微信登录页面
-                window.open(authUrl, '_blank');
-                showMessage('create-message', '请在新打开的窗口中完成微信登录', 'success');
-            } else {
-                showMessage('create-message', '获取登录二维码失败：URL格式不正确', 'error');
-            }
-        } else {
-            const errorText = await response.text();
-            console.error('获取微信登录URL失败:', errorText);
-            showMessage('create-message', '获取登录二维码失败: ' + errorText, 'error');
-        }
-    } catch (error) {
-        console.error('获取微信登录二维码错误:', error);
-        showMessage('create-message', '获取登录二维码失败: ' + error.message, 'error');
-    }
-}
-
-    // 检查URL参数中的token
-    function checkUrlToken() {
-        const urlParams = new URLSearchParams(window.location.search);
-        const token = urlParams.get('token');
-        const error = urlParams.get('error');
-
-        if (token) {
-            // 保存token
-            jwtToken = token;
-            localStorage.setItem('jwtToken', token);
-
-            // 清理URL参数
-            window.history.replaceState({}, document.title, "/");
-
-            // 显示主内容
-            showMainContent();
-            showMessage('create-message', '登录成功！', 'success');
-
-            // 加载用户数据
-            loadUserData();
-        }
-
-        if (error) {
-            showMessage('create-message', '登录失败: ' + decodeURIComponent(error), 'error');
-            // 清理URL参数
-            window.history.replaceState({}, document.title, "/");
-        }
-    }
-
-    // 加载用户数据
-    async function loadUserData() {
-        if (!jwtToken) return;
-
-        try {
-            // 这里可以调用获取用户信息的API
-            // 暂时使用模拟数据
-            currentUser = {
-                openid: 'mock_openid',
-                nickname: '微信用户',
-                avatarUrl: ''
-            };
-            showUserInfo(currentUser);
-        } catch (error) {
-            console.log('加载用户数据失败:', error);
-        }
-    }
-
-    // 检查登录状态
-    async function checkLoginStatus() {
-        if (jwtToken) {
-            try {
-                // 验证token是否有效
-                const response = await fetch(`${API_BASE}/auth/userinfo`, {
-                    headers: {
-                        'Authorization': `Bearer ${jwtToken}`,
-                        'Content-Type': 'application/json'
-                    }
-                });
-
-                if (response.ok) {
-                    const data = await response.json();
-                    if (data.success) {
-                        currentUser = data.user;
-                        showUserInfo(currentUser);
-                        showMainContent();
-                        loadCapsules();
-                        loadUserProfile();
-                        return;
-                    }
-                }
-            } catch (error) {
-                console.log('验证登录状态失败:', error);
-            }
-        }
-
-        // 清除无效的token
-        localStorage.removeItem('jwtToken');
-        jwtToken = null;
-        showLoginPrompt();
-    }
-
-    // 显示登录提示
-    function showLoginPrompt() {
-        document.getElementById('login-prompt').style.display = 'block';
-        document.getElementById('main-content').style.display = 'none';
-        document.getElementById('login-btn').style.display = 'block';
-        document.getElementById('user-info').style.display = 'none';
-    }
+        // 直接显示主内容，无需登录
+        showMainContent();
+    });
 
     // 显示主内容
     function showMainContent() {
-        document.getElementById('login-prompt').style.display = 'none';
-        document.getElementById('main-content').style.display ='block';
-        document.getElementById('login-btn').style.display = 'none';
-        document.getElementById('user-info').style.display = 'flex';
-    }
-
-    // 显示用户信息
-    function showUserInfo(user) {
-        const userInfo = document.getElementById('user-info');
-        const userAvatar = document.getElementById('user-avatar');
-        const userName = document.getElementById('user-name');
-
-        if (user.avatarUrl) {
-            userAvatar.src = user.avatarUrl;
-        } else {
-            userAvatar.src = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAiIGhlaWdodD0iNDAiIHZpZXdCb3g9IjAgMCA0MCA0MCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPGNpcmNsZSBjeD0iMjAiIGN5PSIyMCIgcj0iMjAiIGZpbGw9IiNGRjlDODgiLz4KPHBhdGggZD0iTTIwIDE4QzIyLjIwOTEgMTggMjQgMTYuMjA5MSAyNCAxNEMyNCAxMS43OTA5IDIyLjIwOTEgMTAgMjAgMTBDMTcuNzkwOSAxMCAxNiAxMS43OTA5IDE2IDE0QzE2IDE2LjIwOTEgMTcuNzkwOSAxOCAyMCAxOFoiIGZpbGw9IndoaXRlIi8+CjxwYXRoIGQ9Ik0yMCAyMkMxNS41ODIyIDIyIDEyIDI0LjIzOTEgMTIgMjdDMjcgMjcgbDEyIDBDMjggMjQuMjM5MSAyNC40MTc4IDIyIDIwIDIyWiIgZmlsbD0id2hpdGUiLz4KPC9zdmc+';
-        }
-
-        userName.textContent = user.nickname || '微信用户';
-        userInfo.style.display = 'flex';
-    }
-
-    // 微信登录
-    function wechatLogin() {
-        // 模拟微信登录流程
-        const code = prompt('请输入微信登录返回的code（模拟登录，可直接点击确定）', 'test_code_123456');
-
-        if (code) {
-            performWechatLogin(code);
-        }
-    }
-
-    // 执行微信登录
-    async function performWechatLogin(code) {
-        try {
-            const response = await fetch(`${API_BASE}/wechat/login`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({ code: code })
-            });
-
-            const data = await response.json();
-
-            if (data.success) {
-                jwtToken = data.token;
-                localStorage.setItem('jwtToken', jwtToken);
-
-                // 获取用户信息
-                const userResponse = await fetch(`${API_BASE}/auth/userinfo`, {
-                    headers: {
-                        'Authorization': `Bearer ${jwtToken}`,
-                        'Content-Type': 'application/json'
-                    }
-                });
-
-                if (userResponse.ok) {
-                    const userData = await userResponse.json();
-                    if (userData.success) {
-                        currentUser = userData.user;
-                        showUserInfo(currentUser);
-                        showMainContent();
-                        loadCapsules();
-                        loadUserProfile();
-                        alert('登录成功！');
-                    }
-                }
-            } else {
-                alert('登录失败: ' + data.message);
-            }
-        } catch (error) {
-            console.log('登录失败:', error);
-            alert('登录过程中发生错误');
-        }
-    }
-
-    // 退出登录
-    async function logout() {
-        if (jwtToken) {
-            try {
-                await fetch(`${API_BASE}/auth/logout`, {
-                    method: 'POST',
-                    headers: {
-                        'Authorization': `Bearer ${jwtToken}`,
-                        'Content-Type': 'application/json'
-                    }
-                });
-            } catch (error) {
-                console.log('退出登录失败:', error);
-            }
-        }
-
-        localStorage.removeItem('jwtToken');
-        jwtToken = null;
-        currentUser = null;
-        showLoginPrompt();
-    }
-
-    // 加载用户个人资料
-    async function loadUserProfile() {
-        if (!currentUser) return;
-
-        const profileAvatar = document.getElementById('profile-avatar');
-        const profileNickname = document.getElementById('profile-nickname');
-        const profileOpenid = document.getElementById('profile-openid');
-        const profileCreated = document.getElementById('profile-created');
-
-        if (currentUser.avatarUrl) {
-            profileAvatar.src = currentUser.avatarUrl;
-        }
-
-        profileNickname.textContent = currentUser.nickname || '未设置';
-        profileOpenid.textContent = currentUser.openid || '未知';
-
-        if (currentUser.createdAt) {
-            profileCreated.textContent = new Date(currentUser.createdAt).toLocaleString('zh-CN');
-        }
-
-        // 加载胶囊统计
-        loadCapsuleStats();
-    }
-
-    // 加载胶囊统计
-    async function loadCapsuleStats() {
-        try {
-            const response = await fetch(`${API_BASE}/capsules/admin/all`, {
-                headers: {
-                    'Authorization': `Bearer ${jwtToken}`,
-                    'Content-Type': 'application/json'
-                }
-            });
-
-            if (response.ok) {
-                const capsules = await response.json();
-                const total = capsules.length;
-                const unlocked = capsules.filter(capsule => capsule.isUnlocked).length;
-                const locked = total - unlocked;
-
-                document.getElementById('total-capsules').textContent = total;
-                document.getElementById('unlocked-capsules').textContent = unlocked;
-                document.getElementById('locked-capsules').textContent = locked;
-            }
-        } catch (error) {
-            console.log('加载统计失败:', error);
-        }
+        console.log('显示主内容');
+        // 加载胶囊列表
+        loadCapsules();
     }
 
     // 切换标签页
@@ -770,13 +387,12 @@ async function getWeChatQRCode() {
         });
 
         // 激活选中的标签和内容
-        document.querySelector(`.tab:nth-child(${tabName === 'create' ? 1 : tabName === 'view' ? 2 : 3})`).classList.add('active');
+        const activeTabIndex = tabName === 'create' ? 0 : 1;
+        tabs[activeTabIndex].classList.add('active');
         document.getElementById(tabName).classList.add('active');
 
         if (tabName === 'view') {
             loadCapsules();
-        } else if (tabName === 'profile') {
-            loadUserProfile();
         }
     }
 
@@ -793,11 +409,6 @@ async function getWeChatQRCode() {
     // 创建胶囊
     document.getElementById('create-form').addEventListener('submit', async function(e) {
         e.preventDefault();
-
-        if (!jwtToken) {
-            alert('请先登录');
-            return;
-        }
 
         const createButton = document.getElementById('create-button');
         const originalText = createButton.textContent;
@@ -826,9 +437,6 @@ async function getWeChatQRCode() {
             console.log('发送创建请求到:', `${API_BASE}/capsules`);
             const response = await fetch(`${API_BASE}/capsules`, {
                 method: 'POST',
-                headers: {
-                    'Authorization': `Bearer ${jwtToken}`
-                },
                 body: formData
             });
 
@@ -869,8 +477,6 @@ async function getWeChatQRCode() {
 
     // 加载胶囊列表
     async function loadCapsules() {
-        if (!jwtToken) return;
-
         console.log('加载胶囊列表');
         const loading = document.getElementById('capsules-loading');
         const list = document.getElementById('capsules-list');
@@ -882,7 +488,6 @@ async function getWeChatQRCode() {
         try {
             const response = await fetch(`${API_BASE}/capsules/admin/all`, {
                 headers: {
-                    'Authorization': `Bearer ${jwtToken}`,
                     'Content-Type': 'application/json'
                 }
             });
@@ -995,7 +600,6 @@ async function getWeChatQRCode() {
             const response = await fetch(`${API_BASE}/capsules/${id}`, {
                 method: 'DELETE',
                 headers: {
-                    'Authorization': `Bearer ${jwtToken}`,
                     'Content-Type': 'application/json'
                 }
             });
@@ -1003,42 +607,14 @@ async function getWeChatQRCode() {
             if (response.ok) {
                 alert('删除成功');
                 loadCapsules();
-                loadCapsuleStats();
             } else {
                 alert('删除失败');
             }
         } catch (error) {
-            console.log('删除失败:', error);
+            console.log('失败:', error);
             alert('删除过程中发生错误');
         }
     }
-
-    // 页面加载完成后的初始化
-    document.addEventListener('DOMContentLoaded', function() {
-        console.log('页面加载完成');
-
-        // 检查URL中的token
-        checkUrlToken();
-
-        // 检查是否有保存的token
-        if (!jwtToken) {
-            jwtToken = localStorage.getItem('jwtToken');
-        }
-
-        // 设置默认解锁时间为明天
-        const tomorrow = new Date();
-        tomorrow.setDate(tomorrow.getDate() + 1);
-        document.getElementById('unlockTime').value = tomorrow.toISOString().slice(0, 16);
-
-        // 如果有token，显示主内容
-        if (jwtToken) {
-            showMainContent();
-            loadUserData();
-        } else {
-            // 否则显示登录提示
-            showLoginPrompt();
-        }
-    });
 </script>
 </body>
 </html>
