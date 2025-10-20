@@ -11,9 +11,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
+import java.util.*;
 
 @Service
 public class InvitationService {
@@ -116,13 +114,19 @@ public class InvitationService {
     /**
      * 接受邀请（基于手机号）- 修改验证逻辑
      */
+    // 最小化修改 acceptInvitation 方法
     public boolean acceptInvitation(String token, String userPhone) {
         Optional<Invitation> invitationOpt = invitationRepository.findByInviteToken(token);
         if (invitationOpt.isEmpty()) {
-            return false;
+            return false; // 邀请不存在
         }
 
         Invitation invitation = invitationOpt.get();
+
+        // 移除状态检查，允许重复查看
+        // if (!"PENDING".equals(invitation.getStatus())) {
+        //     return false; // 邀请已被处理
+        // }
 
         // 检查是否过期
         if (invitation.isExpired()) {
@@ -131,37 +135,26 @@ public class InvitationService {
             return false;
         }
 
-        // 检查状态
-        if (!"PENDING".equals(invitation.getStatus())) {
-            return false;
-        }
-
-        // 修改：不再验证接收者手机号严格匹配
-        // 允许任何登录用户接受邀请（更灵活的处理方式）
-        // if (!invitation.getRecipientPhone().equals(userPhone)) {
-        //     return false;
-        // }
-
-        // 更新胶囊的接收人信息
         Optional<Capsule> capsuleOpt = capsuleRepository.findById(invitation.getCapsuleId());
         if (capsuleOpt.isEmpty()) {
             return false;
         }
 
         Capsule capsule = capsuleOpt.get();
-        // 设置接收人为当前接受邀请的用户
-        capsule.setRecipientPhone(userPhone);
-        capsuleRepository.save(capsule);
 
-        // 更新邀请状态
-        invitation.setStatus("ACCEPTED");
-        invitation.setAcceptedAt(LocalDateTime.now());
-        invitationRepository.save(invitation);
+        // 只有当状态是PENDING时才更新胶囊和邀请状态
+        if ("PENDING".equals(invitation.getStatus())) {
+            capsule.setRecipientPhone(userPhone);
+            capsuleRepository.save(capsule);
 
-        // 发送接受通知给发送者
-        sendAcceptanceNotification(capsule.getSenderPhone(), userPhone, capsule.getTitle());
+            invitation.setStatus("ACCEPTED");
+            invitation.setAcceptedAt(LocalDateTime.now());
+            invitationRepository.save(invitation);
 
-        return true;
+            sendAcceptanceNotification(capsule.getSenderPhone(), userPhone, capsule.getTitle());
+        }
+
+        return true; // 总是返回true，允许查看
     }
     /**
      * 发送接受通知
@@ -328,5 +321,31 @@ public class InvitationService {
         }
 
         return invitationOpt;
+    }
+
+    // 在InvitationService类中添加
+    public Map<String, Object> getInvitationDetailInfo(String token) {
+        Map<String, Object> info = new HashMap<>();
+
+        Optional<Invitation> invitationOpt = invitationRepository.findByInviteToken(token);
+        if (invitationOpt.isEmpty()) {
+            info.put("error", "邀请不存在");
+            return info;
+        }
+
+        Invitation invitation = invitationOpt.get();
+        info.put("intendedRecipient", invitation.getRecipientPhone());
+        info.put("capsuleId", invitation.getCapsuleId());
+        info.put("status", invitation.getStatus());
+        info.put("expired", invitation.isExpired());
+
+        // 获取胶囊信息
+        Optional<Capsule> capsuleOpt = capsuleRepository.findById(invitation.getCapsuleId());
+        capsuleOpt.ifPresent(capsule -> {
+            info.put("senderPhone", capsule.getSenderPhone());
+            info.put("capsuleTitle", capsule.getTitle());
+        });
+
+        return info;
     }
 }

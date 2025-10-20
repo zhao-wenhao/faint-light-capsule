@@ -996,8 +996,194 @@ function showAuthForm() {
     document.getElementById('main-container').style.display = 'none';
 }
 
-// 显示主内容
+// 登录 - 修复版本
+async function login() {
+    const phone = document.getElementById('phone-input').value.trim();
+    const code = document.getElementById('code-input').value.trim();
+
+    if (!isValidPhone(phone)) {
+        showAuthMessage('请输入正确的手机号', 'error');
+        return;
+    }
+
+    if (!code) {
+        showAuthMessage('请输入验证码', 'error');
+        return;
+    }
+
+    const loginBtn = document.getElementById('login-btn');
+    const originalText = loginBtn.textContent;
+    loginBtn.disabled = true;
+    loginBtn.textContent = '登录中...';
+
+    try {
+        const response = await fetch(`${API_BASE}/auth/login?phone=${encodeURIComponent(phone)}&code=${encodeURIComponent(code)}`, {
+            method: 'POST'
+        });
+
+        const result = await response.json();
+
+        if (result.success && result.token) {
+            // 保存token和用户信息
+            authToken = result.token;
+            currentPhone = phone;
+            localStorage.setItem('authToken', authToken);
+            localStorage.setItem('userPhone', currentPhone);
+
+            Toast.show('登录成功', '正在处理...', 'success');
+
+            // 立即显示主界面，避免卡在登录页面
+            showMainContent();
+
+            // 检查是否有待处理的邀请
+            const pendingInvitation = localStorage.getItem('pendingInvitation');
+            const intendedRecipient = localStorage.getItem('intendedRecipient');
+
+            if (pendingInvitation) {
+                if (intendedRecipient === phone) {
+                    // 手机号匹配，自动处理邀请（在后台进行）
+                    console.log('开始处理待定邀请:', pendingInvitation);
+                    handlePendingInvitation(pendingInvitation);
+
+                    // 立即切换到"我收到的"标签页
+                    switchTab('my-received');
+                } else {
+                    // 手机号不匹配，提示用户
+                    Toast.show('账号不匹配', `此邀请是发给 ${intendedRecipient} 的`, 'warning');
+
+                    // 清理无效邀请信息
+                    localStorage.removeItem('pendingInvitation');
+                    localStorage.removeItem('intendedRecipient');
+
+                    // 默认显示"我创建的"标签页
+                    loadCapsules('my-created');
+                }
+            } else {
+                // 没有待处理邀请，默认显示"我创建的"标签页
+                loadCapsules('my-created');
+            }
+
+        } else {
+            // 登录失败
+            showAuthMessage(result.message || '登录失败', 'error');
+            loginBtn.disabled = false;
+            loginBtn.textContent = originalText;
+        }
+    } catch (error) {
+        showAuthMessage('网络错误，请重试', 'error');
+        loginBtn.disabled = false;
+        loginBtn.textContent = originalText;
+    }
+}
+
+// 处理待定邀请（后台处理）
+async function handlePendingInvitation(token) {
+    try {
+        console.log('处理邀请令牌:', token);
+
+        const response = await fetch(`${API_BASE}/invitations/accept`, {
+            method: 'POST',
+            headers: {
+                'Authorization': `Bearer ${authToken}`,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ token: token })
+        });
+
+        if (response.ok) {
+            const result = await response.json();
+            if (result.success) {
+                Toast.show('邀请接受成功', '您已成功接受时光胶囊邀请', 'success');
+
+                // 存储新接受的胶囊ID用于高亮显示
+                if (result.capsuleId) {
+                    newlyAcceptedCapsules.add(result.capsuleId);
+
+                    // 延迟刷新收到的胶囊列表以显示新内容
+                    setTimeout(() => {
+                        loadCapsules('my-received');
+
+                        // 高亮显示新接受的胶囊
+                        setTimeout(() => {
+                            const capsuleElement = document.getElementById(`capsule-${result.capsuleId}`);
+                            if (capsuleElement) {
+                                capsuleElement.classList.add('highlight');
+                                capsuleElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+                                // 确保切换到"我收到的"标签页
+                                if (document.querySelector('.tab:nth-child(3)').classList.contains('active')) {
+                                    // 已经在"我收到的"标签页，刷新即可
+                                } else {
+                                    // 切换到"我收到的"标签页
+                                    switchTab('my-received');
+                                }
+                            }
+                        }, 500);
+                    }, 1000);
+                }
+            } else {
+                Toast.show('邀请处理失败', result.message || '请稍后重试', 'error');
+            }
+        } else {
+            Toast.show('邀请处理失败', '服务器错误，请稍后重试', 'error');
+        }
+    } catch (error) {
+        console.error('处理邀请时出错:', error);
+        Toast.show('网络错误', '邀请处理失败，请检查网络连接', 'error');
+    } finally {
+        // 清理存储的邀请信息
+        localStorage.removeItem('pendingInvitation');
+        localStorage.removeItem('intendedRecipient');
+    }
+}
+
+// 改进的标签页切换函数
+function switchTab(tabName) {
+    console.log('切换标签页到:', tabName);
+
+    // 移除所有标签的active类
+    const tabs = document.querySelectorAll('.tab');
+    tabs.forEach(function(tab) {
+        tab.classList.remove('active');
+    });
+
+    // 移除所有内容的active类
+    const contents = document.querySelectorAll('.content');
+    contents.forEach(function(content) {
+        content.classList.remove('active');
+    });
+
+    // 激活选中的标签和内容
+    const targetTab = document.querySelector(`.tab:nth-child(${getTabIndex(tabName)})`);
+    if (targetTab) {
+        targetTab.classList.add('active');
+    }
+
+    const targetContent = document.getElementById(tabName);
+    if (targetContent) {
+        targetContent.classList.add('active');
+    }
+
+    // 加载对应的胶囊列表
+    if (tabName !== 'create') {
+        loadCapsules(tabName);
+    }
+}
+
+// 获取标签页索引
+function getTabIndex(tabName) {
+    const tabs = {
+        'create': 1,
+        'my-created': 2,
+        'my-received': 3,
+        'public': 4
+    };
+    return tabs[tabName] || 1;
+}
+
+// 显示主内容（确保立即显示）
 function showMainContent() {
+    console.log('显示主内容界面');
     document.getElementById('auth-container').style.display = 'none';
     document.getElementById('main-container').style.display = 'block';
     document.getElementById('user-phone').textContent = currentPhone;
@@ -1108,82 +1294,6 @@ function startCountdown(seconds) {
     }
 }
 
-// 登录
-async function login() {
-    const phone = document.getElementById('phone-input').value.trim();
-    const code = document.getElementById('code-input').value.trim();
-
-    if (!isValidPhone(phone)) {
-        showAuthMessage('请输入正确的手机号', 'error');
-        return;
-    }
-
-    if (!code) {
-        showAuthMessage('请输入验证码', 'error');
-        return;
-    }
-
-    const loginBtn = document.getElementById('login-btn');
-    loginBtn.disabled = true;
-    loginBtn.textContent = '登录中...';
-
-    try {
-        const response = await fetch(`${API_BASE}/auth/login?phone=${encodeURIComponent(phone)}&code=${encodeURIComponent(code)}`, {
-            method: 'POST'
-        });
-
-        const result = await response.json();
-
-        if (result.success && result.token) {
-            // 保存token和用户信息
-            authToken = result.token;
-            currentPhone = phone;
-            localStorage.setItem('authToken', authToken);
-            localStorage.setItem('userPhone', currentPhone);
-
-            // 检查是否有待处理的邀请
-            const pendingInvitation = localStorage.getItem('pendingInvitation');
-            const intendedRecipient = localStorage.getItem('intendedRecipient');
-
-            if (pendingInvitation && intendedRecipient === phone) {
-                // 有匹配的邀请，自动处理
-                showAuthMessage('登录成功，正在处理邀请...', 'success');
-                setTimeout(() => {
-                    handleInvitationFromUrl(pendingInvitation);
-                    // 清理存储的邀请信息
-                    localStorage.removeItem('pendingInvitation');
-                    localStorage.removeItem('intendedRecipient');
-                }, 1000);
-            } else if (pendingInvitation && intendedRecipient !== phone) {
-                // 手机号不匹配
-                showAuthMessage(`此邀请是发给 ${intendedRecipient} 的，请使用正确手机号`, 'error');
-                // 清理无效的邀请信息
-                localStorage.removeItem('pendingInvitation');
-                localStorage.removeItem('intendedRecipient');
-
-                // 正常显示主内容
-                setTimeout(() => {
-                    showMainContent();
-                }, 1000);
-            } else {
-                // 正常登录
-                showAuthMessage('登录成功', 'success');
-                setTimeout(() => {
-                    showMainContent();
-                }, 1000);
-            }
-        } else {
-            // 登录失败的情况
-            showAuthMessage(result.message || '登录失败', 'error');
-            loginBtn.disabled = false;
-            loginBtn.textContent = '登录';
-        }
-    } catch (error) {
-        showAuthMessage('网络错误，请重试', 'error');
-        loginBtn.disabled = false;
-        loginBtn.textContent = '登录';
-    }
-}
 
 // 退出登录
 function logout() {
@@ -1244,44 +1354,53 @@ function getTabIndex(tabName) {
     return tabs[tabName] || 1;
 }
 
-// 在index.html中改进checkUrlParams函数
+// 在现有的 checkUrlParams() 函数中添加邀请处理
 function checkUrlParams() {
     const urlParams = new URLSearchParams(window.location.search);
     const token = urlParams.get('token');
+    const invitationToken = urlParams.get('invitation');
 
+    // 处理直接访问邀请链接的情况
     if (token) {
         console.log('检测到邀请令牌:', token);
-
-        // 获取邀请信息
-        fetch(`${API_BASE}/invitations/token-info?token=${token}`)
-            .then(response => response.json())
-            .then(result => {
-                if (result.success) {
-                    const intendedRecipient = result.intendedRecipient;
-                    const currentUser = localStorage.getItem('userPhone');
-
-                    // 检查当前用户是否匹配邀请接收人
-                    if (currentUser && currentUser === intendedRecipient) {
-                        // 当前用户就是接收人，自动处理邀请
-                        handleInvitationFromUrl(token);
-                    } else if (currentUser && currentUser !== intendedRecipient) {
-                        // 当前用户不是接收人，提示切换账号
-                        Toast.show('账号不匹配',
-                            `此邀请是发给 ${intendedRecipient} 的，请退出当前账号后使用正确账号登录`,
-                            'warning');
-
-                        // 显示切换账号提示
-                        showAccountSwitchPrompt(intendedRecipient, token);
-                    } else {
-                        // 用户未登录，显示登录提示
-                        showLoginPrompt(intendedRecipient, token);
-                    }
-                }
-            })
-            .catch(error => {
-                console.error('获取邀请信息失败:', error);
-            });
+        handleInvitationToken(token);
     }
+
+    // 处理重定向过来的邀请
+    if (invitationToken) {
+        console.log('检测到重定向邀请:', invitationToken);
+        handleInvitationToken(invitationToken);
+        // 清除URL参数
+        window.history.replaceState({}, document.title, window.location.pathname);
+    }
+}
+
+// 统一的邀请token处理函数
+function handleInvitationToken(token) {
+    // 获取邀请详细信息
+    fetch(`${API_BASE}/invitations/invitation-info?token=${token}`)
+        .then(response => response.json())
+        .then(result => {
+            if (result.success) {
+                const intendedRecipient = result.intendedRecipient;
+                const currentUser = localStorage.getItem('userPhone');
+
+                if (currentUser && currentUser === intendedRecipient) {
+                    // 当前用户匹配，自动处理
+                    handleInvitationFromUrl(token);
+                } else if (currentUser && currentUser !== intendedRecipient) {
+                    // 当前用户不匹配，提示切换
+                    showAccountSwitchPrompt(intendedRecipient, token);
+                } else {
+                    // 用户未登录，显示登录提示
+                    showLoginPrompt(intendedRecipient, token);
+                }
+            }
+        })
+        .catch(error => {
+            console.error('获取邀请信息失败:', error);
+            Toast.show('错误', '邀请链接无效或已过期', 'error');
+        });
 }
 
 // 显示账号切换提示

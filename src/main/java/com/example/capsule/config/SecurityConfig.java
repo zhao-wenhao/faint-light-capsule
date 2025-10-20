@@ -58,6 +58,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/invitations/accept-public").permitAll()
                         .requestMatchers("/api/invitations/accept-by-token").permitAll()
                         .requestMatchers("/api/invitations/accept-by-link").permitAll()
+                        .requestMatchers("/api/invitations/invitation-info").permitAll()
                         .requestMatchers("/api/invitations/token-info").permitAll()
 
                         // 需要认证的邀请API
