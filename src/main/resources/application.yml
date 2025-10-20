@@ -1,17 +1,29 @@
 spring:
   # 数据源配置
   datasource:
-    url: jdbc:sqlite:./schema.sql
+    url: jdbc:sqlite:./capsule.db
     driver-class-name: org.sqlite.JDBC
     username:
     password:
   sql:
     init:
-      mode: always  # 总是执行初始化脚本
+      mode: always
       schema-locations: classpath:schema.sql
   h2:
     console:
       enabled: false
+  redis:
+    host: localhost
+    port: 6379
+    password:
+    database: 0
+    timeout: 3000ms
+    lettuce:
+      pool:
+        max-active: 8
+        max-idle: 8
+        min-idle: 0
+        max-wait: -1ms
 
   # JPA 配置
   jpa:
@@ -45,17 +57,30 @@ app:
   file:
     cleanup:
       enabled: true
-      max-age: 7d  # 清理7天前的临时文件
-  mock-wechat-login: true  # 启用微信登录测试模式
+      max-age: 7d
+
+# 短信服务配置
+sms:
+  test-mode:
+    enabled: true  # 启用测试模式
+    code: 123456   # 测试验证码
+    whitelist:     # 测试手机号白名单
+      - 13271267723
+      - 13271267113
+      - 13271267223
+
+  # 阿里云配置（测试模式下可忽略）
+  aliyun:
+    enabled: false
+    sign-name: 时光胶囊
+    template-code: SMS_123456789
 
 # 日志配置
 logging:
   level:
     com.example.capsule: DEBUG
-    com.example.capsule.service.FileStorageService: INFO
-    com.example.capsule.controller.FileStorageController: INFO
+    com.example.capsule.service.SmsService: INFO
     org.hibernate.SQL: DEBUG
-    org.hibernate.type.descriptor.sql.BasicBinder: TRACE
 
 # Swagger 配置
 springdoc:
@@ -66,14 +91,6 @@ springdoc:
     tags-sorter: alpha
     operations-sorter: alpha
 
-
 jwt:
-  secret: mySecretKey
-  expiration: 86400000  # 24小时
-
-
-wechat:
-  app-id: wxd3bf29065ee953b8
-  app-secret: 63da12ddd0045b1950d59730deef988a
-  redirect-uri: http://localhost:8080
-  web-redirect-uri: http://localhost:8080/api/wechat/web-callback
+  secret: ewogICJhbGciOiJIUzUxMiIsICJ0eXAiOiJKV1QiLAogICJraWQiOiI4YjQ2YmM2YS0zZmM4LTQ4YzQtYjEwYy0wOWU2M2ExZDY4ZGUiLAogICJjcmVhdGVkIjoxNjM4MDQ5NjAwMDAwCn0=
+  expiration: 86400000

@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>时光胶囊 - 写给未来的自己</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        /* 登录容器样式 */
+        .auth-container {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            max-width: 400px;
+            width: 100%;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .auth-container::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(45deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+            transform: rotate(45deg);
+            z-index: 0;
+        }
+
+        .auth-content {
+            position: relative;
+            z-index: 1;
+        }
+
+        .logo {
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(135deg, #ff99c8 0%, #ff99cc 100%);
+            border-radius: 50%;
+            margin: 0 auto 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            color: white;
+            font-weight: bold;
+        }
+
+        .auth-title {
+            color: #333;
+            font-size: 28px;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .auth-subtitle {
+            color: #666;
+            font-size: 16px;
+            margin-bottom: 30px;
+        }
+
+        .auth-form {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .input-group {
+            position: relative;
+        }
+
+        .auth-input {
+            width: 100%;
+            padding: 15px 20px;
+            border: 2px solid #e1e5e9;
+            border-radius: 12px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+            background: white;
+        }
+
+        .auth-input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .auth-input::placeholder {
+            color: #aaa;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 15px;
+            margin-top: 10px;
+        }
+
+        .auth-button {
+            flex: 1;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 20px;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .auth-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .auth-button:active {
+            transform: translateY(0);
+        }
+
+        .auth-button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .auth-button.secondary {
+            background: linear-gradient(135deg, #ff99c8 0%, #ff99cc 100%);
+        }
+
+        .countdown {
+            color: #666;
+            font-size: 14px;
+            margin-top: 10px;
+            text-align: center;
+        }
+
+        .message {
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .message.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .message.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        /* 主内容样式 */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .user-info {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .logout-btn {
+            background: #ff4757;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        h1 {
+            color: #333;
+            font-size: 3rem;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: #666;
+            font-size: 1.2rem;
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .auth-container {
+                padding: 30px 20px;
+            }
+
+            .auth-title {
+                font-size: 24px;
+            }
+
+            .button-group {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+<!-- 登录容器 -->
+<div id="auth-container" class="auth-container" style="display: none;">
+    <div class="auth-content">
+        <div class="logo">⏱️</div>
+        <h2 class="auth-title">时光胶囊</h2>
+        <p class="auth-subtitle">写给未来的自己和朋友</p>
+
+        <div id="auth-message"></div>
+
+        <div id="login-form" class="auth-form">
+            <div class="input-group">
+                <input type="tel" id="phone-input" class="auth-input" placeholder="请输入手机号" maxlength="11">
+            </div>
+
+            <div class="input-group">
+                <input type="text" id="code-input" class="auth-input" placeholder="请输入验证码" maxlength="6" style="display: none;">
+            </div>
+
+            <div class="button-group">
+                <button id="send-code-btn" class="auth-button" onclick="sendVerificationCode()">发送验证码</button>
+                <button id="login-btn" class="auth-button secondary" onclick="login()" style="display: none;">登录</button>
+            </div>
+
+            <div id="countdown" class="countdown" style="display: none;"></div>
+        </div>
+    </div>
+</div>
+
+<!-- 主内容容器 -->
+<div id="main-container" class="container" style="display: none;">
+    <!-- 用户信息栏 -->
+    <div class="user-info">
+        <span id="user-phone"></span>
+        <button class="logout-btn" onclick="logout()">退出</button>
+    </div>
+
+    <header>
+        <h1>时光胶囊</h1>
+        <p class="subtitle">写给未来的自己和朋友</p>
+    </header>
+
+    <!-- 这里可以添加其他内容 -->
+</div>
+
+<script>
+    // 全局变量
+    let authToken = localStorage.getItem('authToken');
+    let currentPhone = localStorage.getItem('userPhone');
+    let countdownTimer = null;
+
+    // API基础URL（需要根据实际情况修改）
+    const API_BASE = 'http://localhost:3000/api';
+
+    // 页面加载初始化
+    document.addEventListener('DOMContentLoaded', function() {
+        checkAuthStatus();
+    });
+
+    // 检查认证状态
+    function checkAuthStatus() {
+        if (authToken && currentPhone) {
+            showMainContent();
+        } else {
+            showAuthForm();
+        }
+    }
+
+    // 显示登录表单
+    function showAuthForm() {
+        document.getElementById('auth-container').style.display = 'block';
+        document.getElementById('main-container').style.display = 'none';
+    }
+
+    // 显示主内容
+    function showMainContent() {
+        document.getElementById('auth-container').style.display = 'none';
+        document.getElementById('main-container').style.display = 'block';
+        document.getElementById('user-phone').textContent = currentPhone;
+    }
+
+    // 发送验证码
+    async function sendVerificationCode() {
+        const phone = document.getElementById('phone-input').value.trim();
+
+        if (!isValidPhone(phone)) {
+            showAuthMessage('请输入正确的手机号', 'error');
+            return;
+        }
+
+        const sendBtn = document.getElementById('send-code-btn');
+        sendBtn.disabled = true;
+        sendBtn.textContent = '发送中...';
+
+        try {
+            const response = await fetch(`${API_BASE}/auth/send-code?phone=${encodeURIComponent(phone)}`, {
+                method: 'POST'
+            });
+
+            const result = await response.json();
+
+            if (result.success) {
+                showAuthMessage('验证码发送成功', 'success');
+                // 显示验证码输入框和登录按钮
+                document.getElementById('code-input').style.display = 'block';
+                document.getElementById('login-btn').style.display = 'block';
+
+                // 开始倒计时
+                startCountdown(60);
+            } else {
+                showAuthMessage(result.message || '发送失败', 'error');
+                sendBtn.disabled = false;
+                sendBtn.textContent = '发送验证码';
+            }
+        } catch (error) {
+            showAuthMessage('网络错误，请重试', 'error');
+            sendBtn.disabled = false;
+            sendBtn.textContent = '发送验证码';
+        }
+    }
+
+    // 开始倒计时
+    function startCountdown(seconds) {
+        const countdownEl = document.getElementById('countdown');
+        const sendBtn = document.getElementById('send-code-btn');
+
+        countdownEl.style.display = 'block';
+        sendBtn.disabled = true;
+
+        let remaining = seconds;
+        updateCountdown();
+
+        countdownTimer = setInterval(() => {
+            remaining--;
+            if (remaining <= 0) {
+                clearInterval(countdownTimer);
+                sendBtn.disabled = false;
+                sendBtn.textContent = '重新发送';
+                countdownEl.style.display = 'none';
+            } else {
+                updateCountdown();
+            }
+        }, 1000);
+
+        function updateCountdown() {
+            countdownEl.textContent = `${remaining}秒后可重新发送`;
+            sendBtn.textContent = `重新发送(${remaining}s)`;
+        }
+    }
+
+    // 登录
+    async function login() {
+        const phone = document.getElementById('phone-input').value.trim();
+        const code = document.getElementById('code-input').value.trim();
+
+        if (!isValidPhone(phone)) {
+            showAuthMessage('请输入正确的手机号', 'error');
+            return;
+        }
+
+        if (!code) {
+            showAuthMessage('请输入验证码', 'error');
+            return;
+        }
+
+        const loginBtn = document.getElementById('login-btn');
+        loginBtn.disabled = true;
+        loginBtn.textContent = '登录中...';
+
+        try {
+            const response = await fetch(`${API_BASE}/auth/login?phone=${encodeURIComponent(phone)}&code=${encodeURIComponent(code)}`, {
+                method: 'POST'
+            });
+
+            const result = await response.json();
+
+            if (result.success && result.token) {
+                // 保存token和用户信息
+                authToken = result.token;
+                currentPhone = phone;
+
+                localStorage.setItem('authToken', authToken);
+                localStorage.setItem('userPhone', currentPhone);
+
+                showAuthMessage('登录成功', 'success');
+                setTimeout(() => {
+                    showMainContent();
+                }, 1000);
+            } else {
+                showAuthMessage(result.message || '登录失败', 'error');
+                loginBtn.disabled = false;
+                loginBtn.textContent = '登录';
+            }
+        } catch (error) {
+            showAuthMessage('网络错误，请重试', 'error');
+            loginBtn.disabled = false;
+            loginBtn.textContent = '登录';
+        }
+    }
+
+    // 退出登录
+    function logout() {
+        authToken = null;
+        currentPhone = null;
+        localStorage.removeItem('authToken');
+        localStorage.removeItem('userPhone');
+        showAuthForm();
+    }
+
+    // 显示认证消息
+    function showAuthMessage(message, type) {
+        const messageEl = document.getElementById('auth-message');
+        messageEl.innerHTML = `<div class="message ${type}">${message}</div>`;
+        setTimeout(() => {
+            messageEl.innerHTML = '';
+        }, 3000);
+    }
+
+    // 验证手机号格式
+    function isValidPhone(phone) {
+        return /^1[3-9]\d{9}$/.test(phone);
+    }
+</script>
+</body>
+</html>

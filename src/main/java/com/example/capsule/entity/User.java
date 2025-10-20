@@ -10,26 +10,14 @@ public class User {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "openid", unique = true)
-    private String openid;
+    @Column(name = "phone",  nullable = false)
+    private String phone;
 
     @Column(name = "nickname")
     private String nickname;
 
     @Column(name = "avatar_url")
     private String avatarUrl;
-
-    @Column(name = "gender")
-    private Integer gender;
-
-    @Column(name = "city")
-    private String city;
-
-    @Column(name = "province")
-    private String province;
-
-    @Column(name = "country")
-    private String country;
 
     @Column(name = "created_at")
     private LocalDateTime createdAt;
@@ -51,8 +39,9 @@ public class User {
     // Constructors
     public User() {}
 
-    public User(String openid) {
-        this.openid = openid;
+    public User(String phone) {
+        this.phone = phone;
+        this.nickname = "用户" + phone.substring(phone.length() - 4);
         this.createdAt = LocalDateTime.now();
         this.updatedAt = LocalDateTime.now();
     }
@@ -66,12 +55,12 @@ public class User {
         this.id = id;
     }
 
-    public String getOpenid() {
-        return openid;
+    public String getPhone() {
+        return phone;
     }
 
-    public void setOpenid(String openid) {
-        this.openid = openid;
+    public void setPhone(String phone) {
+        this.phone = phone;
     }
 
     public String getNickname() {
@@ -88,38 +77,6 @@ public class User {
 
     public void setAvatarUrl(String avatarUrl) {
         this.avatarUrl = avatarUrl;
-    }
-
-    public Integer getGender() {
-        return gender;
-    }
-
-    public void setGender(Integer gender) {
-        this.gender = gender;
-    }
-
-    public String getCity() {
-        return city;
-    }
-
-    public void setCity(String city) {
-        this.city = city;
-    }
-
-    public String getProvince() {
-        return province;
-    }
-
-    public void setProvince(String province) {
-        this.province = province;
-    }
-
-    public String getCountry() {
-        return country;
-    }
-
-    public void setCountry(String country) {
-        this.country = country;
     }
 
     public LocalDateTime getCreatedAt() {

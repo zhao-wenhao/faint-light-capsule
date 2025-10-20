@@ -37,21 +37,41 @@ public class Capsule {
     @Column(name = "is_unlocked")
     private Boolean isUnlocked = false;
 
-    // 新增字段：接收人ID（微信OpenID或联系方式）
-    @Column(name = "recipient_id")
-    private String recipientId;
+    // 新增字段：发送者手机号（必填）
+    @Column(name = "sender_phone", nullable = false)
+    private String senderPhone;
+
+    // 新增字段：接收人手机号（可选，用于分享给特定用户）
+    @Column(name = "recipient_phone")
+    private String recipientPhone;
+
+    // 新增字段：分享令牌（用于公开分享链接）
+    @Column(name = "share_token")
+    private String shareToken;
+
+    // 新增字段：是否公开（默认不公开）
+    @Column(name = "is_public")
+    private Boolean isPublic = false;
 
     // 构造方法
     public Capsule() {
         this.createdAt = LocalDateTime.now();
+        this.shareToken = generateShareToken();
     }
 
-    public Capsule(String title, String content, LocalDateTime unlockTime) {
+    public Capsule(String title, String content, LocalDateTime unlockTime, String senderPhone) {
         this.title = title;
         this.content = content;
         this.unlockTime = unlockTime;
+        this.senderPhone = senderPhone;
         this.createdAt = LocalDateTime.now();
         this.isUnlocked = false;
+        this.shareToken = generateShareToken();
+    }
+
+    // 生成分享令牌
+    private String generateShareToken() {
+        return java.util.UUID.randomUUID().toString().replace("-", "");
     }
 
     // Getter 和 Setter 方法
@@ -111,13 +131,36 @@ public class Capsule {
         this.isUnlocked = isUnlocked;
     }
 
-    // 新增 Getter 和 Setter
-    public String getRecipientId() {
-        return recipientId;
+    public String getSenderPhone() {
+        return senderPhone;
     }
 
-    public void setRecipientId(String recipientId) {
-        this.recipientId = recipientId;
+    public void setSenderPhone(String senderPhone) {
+        this.senderPhone = senderPhone;
+    }
+
+    public String getRecipientPhone() {
+        return recipientPhone;
+    }
+
+    public void setRecipientPhone(String recipientPhone) {
+        this.recipientPhone = recipientPhone;
+    }
+
+    public String getShareToken() {
+        return shareToken;
+    }
+
+    public void setShareToken(String shareToken) {
+        this.shareToken = shareToken;
+    }
+
+    public Boolean getIsPublic() {
+        return isPublic;
+    }
+
+    public void setIsPublic(Boolean isPublic) {
+        this.isPublic = isPublic;
     }
 
     // 检查是否已经解锁
@@ -129,10 +172,48 @@ public class Capsule {
         return false;
     }
 
+    // 检查用户是否有权限查看
+    public boolean canView(String userPhone) {
+        // 如果已经解锁，任何人都可以查看公开的胶囊
+        if (isUnlocked && isPublic) {
+            return true;
+        }
+
+        // 发送者可以查看自己创建的胶囊
+        if (senderPhone.equals(userPhone)) {
+            return true;
+        }
+
+        // 接收者可以查看发送给自己的胶囊
+        if (recipientPhone != null && recipientPhone.equals(userPhone)) {
+            return true;
+        }
+
+        return false;
+    }
+
+    // 检查是否是公开胶囊
+    public boolean isPublicCapsule() {
+        return isPublic && isUnlocked;
+    }
+
+    // 检查是否是私人胶囊
+    public boolean isPrivateCapsule() {
+        return !isPublic;
+    }
+
+    // 检查是否是指定接收人的胶囊
+    public boolean isRecipientCapsule() {
+        return recipientPhone != null && !recipientPhone.isEmpty();
+    }
+
     @PrePersist
     protected void onCreate() {
         if (createdAt == null) {
             createdAt = LocalDateTime.now();
+        }
+        if (shareToken == null) {
+            shareToken = generateShareToken();
         }
     }
 }

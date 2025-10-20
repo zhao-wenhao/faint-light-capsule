@@ -10,10 +10,10 @@ public class UserBinding {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "contact", unique = true)
+    @Column(name = "contact")
     private String contact;
 
-    @Column(name = "openid", unique = true)
+    @Column(name = "openid")
     private String openid;
 
     @Column(name = "user_id")

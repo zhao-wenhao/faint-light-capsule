@@ -13,9 +13,18 @@ import java.util.Optional;
 @Repository
 public interface InvitationRepository extends JpaRepository<Invitation, Long> {
     Optional<Invitation> findByInviteToken(String inviteToken);
-    List<Invitation> findByRecipientContact(String contact);
+
+    List<Invitation> findByRecipientPhone(String recipientPhone);
+
+    List<Invitation> findByCapsuleId(Long capsuleId);
+
+    Optional<Invitation> findByCapsuleIdAndRecipientPhone(Long capsuleId, String recipientPhone);
 
     @Query("SELECT i FROM Invitation i WHERE i.status = :status AND i.expiresAt < :currentTime")
     List<Invitation> findByStatusAndExpiresAtBefore(@Param("status") String status,
                                                     @Param("currentTime") LocalDateTime currentTime);
+
+    long countByRecipientPhoneAndStatus(String recipientPhone, String status);
+
+    boolean existsByRecipientPhoneAndStatus(String recipientPhone, String status);
 }

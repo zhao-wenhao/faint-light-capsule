@@ -15,7 +15,6 @@ public class CapsuleResponse {
     private LocalDateTime unlockTime;
     private LocalDateTime createdAt;
     private Boolean isUnlocked;
-    private String recipientId; // 新增字段
 
     // 构造方法
     public CapsuleResponse() {}
@@ -27,7 +26,6 @@ public class CapsuleResponse {
         this.unlockTime = capsule.getUnlockTime();
         this.createdAt = capsule.getCreatedAt();
         this.isUnlocked = capsule.getIsUnlocked();
-        this.recipientId = capsule.getRecipientId(); // 新增
 
         // 修复：构建完整的图片URL
         if (capsule.getImagePath() != null && !capsule.getImagePath().isEmpty()) {
@@ -97,11 +95,5 @@ public class CapsuleResponse {
         isUnlocked = unlocked;
     }
 
-    public String getRecipientId() {
-        return recipientId;
-    }
 
-    public void setRecipientId(String recipientId) {
-        this.recipientId = recipientId;
-    }
 }

@@ -10,40 +10,66 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
-/**
- * 时光胶囊数据访问接口
- */
 @Repository
 public interface CapsuleRepository extends JpaRepository<Capsule, Long> {
 
-    /**
-     * 根据ID查找胶囊
-     */
     Optional<Capsule> findById(Long id);
 
-    /**
-     * 查找所有已解锁的胶囊
-     */
     List<Capsule> findByIsUnlockedTrue();
 
-    /**
-     * 查找所有未解锁的胶囊
-     */
     List<Capsule> findByIsUnlockedFalse();
 
-    /**
-     * 查找所有到期的胶囊（解锁时间已到但还未标记为解锁的胶囊）
-     */
     @Query("SELECT c FROM Capsule c WHERE c.unlockTime <= :currentTime AND c.isUnlocked = false")
     List<Capsule> findExpiredCapsules(@Param("currentTime") LocalDateTime currentTime);
 
-    /**
-     * 检查是否存在指定ID的胶囊
-     */
     boolean existsById(Long id);
 
-    /**
-     * 查找所有胶囊
-     */
     List<Capsule> findAll();
+
+    // 用户创建的胶囊
+    List<Capsule> findBySenderPhoneOrderByCreatedAtDesc(String senderPhone);
+
+    // 用户收到的胶囊
+    List<Capsule> findByRecipientPhoneOrderByCreatedAtDesc(String recipientPhone);
+
+    // 公开的已解锁胶囊（排序）
+    List<Capsule> findByIsPublicTrueAndIsUnlockedTrueOrderByCreatedAtDesc();
+
+    // 公开的已解锁胶囊（无排序）
+    List<Capsule> findByIsPublicTrueAndIsUnlockedTrue();
+
+    // 用户创建的已解锁胶囊
+    List<Capsule> findBySenderPhoneAndIsUnlockedTrue(String senderPhone);
+
+    // 用户收到的已解锁胶囊
+    List<Capsule> findByRecipientPhoneAndIsUnlockedTrue(String recipientPhone);
+
+    // 统计方法
+    long countBySenderPhone(String senderPhone);
+    long countByRecipientPhone(String recipientPhone);
+    long countBySenderPhoneAndIsUnlockedTrue(String senderPhone);
+    long countBySenderPhoneAndIsUnlockedFalse(String senderPhone);
+    long countByRecipientPhoneAndIsUnlockedTrue(String recipientPhone);
+    long countByRecipientPhoneAndIsUnlockedFalse(String recipientPhone);
+
+    // 搜索方法
+    @Query("SELECT c FROM Capsule c WHERE c.senderPhone = :phone AND " +
+            "(c.title LIKE %:titleKeyword% OR c.content LIKE %:contentKeyword%) " +
+            "ORDER BY c.createdAt DESC")
+    List<Capsule> findBySenderPhoneAndTitleContainingOrContentContaining(
+            @Param("phone") String phone,
+            @Param("titleKeyword") String titleKeyword,
+            @Param("contentKeyword") String contentKeyword);
+
+    // 根据分享令牌查找
+    Optional<Capsule> findByShareToken(String shareToken);
+
+    // 新增：根据发送者和公开状态查找
+    List<Capsule> findBySenderPhoneAndIsPublic(String senderPhone, Boolean isPublic);
+
+    // 新增：根据接收者和解锁状态查找
+    List<Capsule> findByRecipientPhoneAndIsUnlocked(String recipientPhone, Boolean isUnlocked);
+
+    // 新增：根据公开状态查找
+    List<Capsule> findByIsPublic(Boolean isPublic);
 }
