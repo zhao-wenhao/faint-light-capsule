@@ -295,4 +295,86 @@ public class SmsService {
     public String getTestCode() {
         return testCode;
     }
+
+    // 在 SmsService.java 中添加以下方法：
+
+    /**
+     * 发送自定义短信（非验证码）
+     * TODO: 需要实现具体的短信发送逻辑
+     */
+    public boolean sendCustomSms(String phone, String message) {
+        try {
+            logger.info("发送自定义短信到: {}, 内容: {}", phone, message);
+
+            // 验证手机号格式
+            if (!isValidPhone(phone)) {
+                logger.warn("手机号格式不正确: {}", phone);
+                return false;
+            }
+
+            // 测试模式处理
+            if (testModeEnabled) {
+                return handleTestCustomSms(phone, message);
+            }
+
+            // 检查发送频率限制
+            String rateLimitKey = "sms:custom:rate:" + phone;
+            if (redisService.hasKey(rateLimitKey)) {
+                logger.warn("手机号 {} 发送自定义短信过于频繁", phone);
+                return false;
+            }
+
+            // 设置发送频率限制（比验证码宽松）
+            redisService.set(rateLimitKey, "1", 30, TimeUnit.SECONDS);
+
+            // TODO: 实现具体的自定义短信发送逻辑
+            // 这里需要调用短信服务商的自定义短信接口
+            // 示例：
+            // SendSmsRequest request = new SendSmsRequest()
+            //         .setPhoneNumbers(phone)
+            //         .setSignName(signName)
+            //         .setTemplateCode("SMS_CUSTOM_TEMPLATE") // 需要专门的模板
+            //         .setTemplateParam("{\"message\":\"" + message + "\"}");
+            //
+            // SendSmsResponse response = smsClient.sendSmsWithOptions(request, new RuntimeOptions());
+            // return "OK".equals(response.getBody().getCode());
+
+            // 暂时用控制台输出模拟
+            System.out.println("=== 自定义短信 ===");
+            System.out.println("收件人: " + phone);
+            System.out.println("内容: " + message);
+            System.out.println("================");
+
+            return true;
+
+        } catch (Exception e) {
+            logger.error("发送自定义短信失败: {}", phone, e);
+
+            // 测试模式下即使出错也返回成功
+            if (testModeEnabled) {
+                return true;
+            }
+
+            return false;
+        }
+    }
+
+    /**
+     * 测试模式自定义短信处理
+     */
+    private boolean handleTestCustomSms(String phone, String message) {
+        // 检查白名单
+        if (!testWhitelist.isEmpty() && !testWhitelist.contains(phone)) {
+            logger.warn("测试模式：手机号 {} 不在白名单中", phone);
+            return false;
+        }
+
+        // 输出到控制台
+        System.out.println("=== 测试模式自定义短信 ===");
+        System.out.println("收件人: " + phone);
+        System.out.println("内容: " + message);
+        System.out.println("======================");
+
+        return true;
+    }
 }

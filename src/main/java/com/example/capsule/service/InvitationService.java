@@ -82,10 +82,12 @@ public class InvitationService {
         if (!capsule.getSenderPhone().equals(senderPhone)) {
             throw new RuntimeException("无权操作此胶囊");
         }
+
         // 验证接收者手机号格式
         if (!smsService.isValidPhone(recipientPhone)) {
             throw new RuntimeException("接收者手机号格式不正确");
         }
+
         // 检查是否已经邀请过
         Optional<Invitation> existingInvitation = invitationRepository
                 .findByCapsuleIdAndRecipientPhone(capsuleId, recipientPhone);
@@ -96,9 +98,9 @@ public class InvitationService {
             } else if (existing.isAccepted()) {
                 throw new RuntimeException("该用户已经接受了邀请");
             }
-            // 如果是过期或取消的邀请，可以重新创建
         }
-        // 创建邀请
+
+        // 创建邀请（但不发送短信）
         Invitation invitation = new Invitation();
         invitation.setCapsuleId(capsuleId);
         invitation.setRecipientPhone(recipientPhone);
@@ -106,11 +108,15 @@ public class InvitationService {
         invitation.setStatus("PENDING");
         invitation.setCreatedAt(LocalDateTime.now());
         invitation.setExpiresAt(LocalDateTime.now().plusDays(7));
+
         invitation = invitationRepository.save(invitation);
-        // 发送邀请通知
-        sendInvitationNotification(senderPhone, recipientPhone, invitation);
+        System.out.println("邀请创建成功（延迟发送短信）");
+
         return invitation;
     }
+
+
+
     /**
      * 接受邀请（基于手机号）- 修改验证逻辑
      */
@@ -283,7 +289,7 @@ public class InvitationService {
 
     /**
      * 定时清理过期邀请
-     */
+     *//*
     @Scheduled(cron = "0 0 2 * * ?") // 每天凌晨2点执行
     public void cleanupExpiredInvitations() {
         List<Invitation> expiredInvitations = invitationRepository.findByStatusAndExpiresAtBefore(
@@ -297,7 +303,7 @@ public class InvitationService {
             invitationRepository.saveAll(expiredInvitations);
             System.out.println("清理了 " + expiredInvitations.size() + " 个过期邀请");
         }
-    }
+    }*/
 
     /**
      * 获取邀请详情

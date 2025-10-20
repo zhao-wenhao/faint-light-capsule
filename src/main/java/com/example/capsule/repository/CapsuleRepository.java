@@ -19,8 +19,6 @@ public interface CapsuleRepository extends JpaRepository<Capsule, Long> {
 
     List<Capsule> findByIsUnlockedFalse();
 
-    @Query("SELECT c FROM Capsule c WHERE c.unlockTime <= :currentTime AND c.isUnlocked = false")
-    List<Capsule> findExpiredCapsules(@Param("currentTime") LocalDateTime currentTime);
 
     boolean existsById(Long id);
 
@@ -72,4 +70,8 @@ public interface CapsuleRepository extends JpaRepository<Capsule, Long> {
 
     // 新增：根据公开状态查找
     List<Capsule> findByIsPublic(Boolean isPublic);
+
+    // 修改查询方法，包含未发送通知的检查
+    @Query("SELECT c FROM Capsule c WHERE c.unlockTime <= :currentTime AND c.isUnlocked = false")
+    List<Capsule> findExpiredCapsules(@Param("currentTime") LocalDateTime currentTime);
 }

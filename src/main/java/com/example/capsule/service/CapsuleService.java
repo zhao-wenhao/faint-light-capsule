@@ -1,7 +1,11 @@
 package com.example.capsule.service;
 
 import com.example.capsule.entity.Capsule;
+import com.example.capsule.entity.Invitation;
+import com.example.capsule.entity.User;
 import com.example.capsule.repository.CapsuleRepository;
+import com.example.capsule.repository.InvitationRepository;
+import com.example.capsule.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -13,6 +17,7 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -26,15 +31,22 @@ public class CapsuleService {
     private final CapsuleRepository capsuleRepository;
     private final FileStorageService fileStorageService;
     private final InvitationService invitationService;
+    private final InvitationRepository invitationRepository;
+    private final UserRepository userRepository;
     private final String baseUrl;
+    // 移除SmsService依赖，使用mock方式
+    // private final SmsService smsService;
 
     public CapsuleService(CapsuleRepository capsuleRepository,
                           FileStorageService fileStorageService,
                           InvitationService invitationService,
-                          @Value("${app.base-url}") String baseUrl) {
+                          InvitationRepository invitationRepository, UserRepository userRepository, @Value("${app.base-url}") String baseUrl) {
         this.capsuleRepository = capsuleRepository;
         this.fileStorageService = fileStorageService;
         this.invitationService = invitationService;
+        this.invitationRepository = invitationRepository;
+        this.userRepository = userRepository;
+        // this.smsService = smsService;
         this.baseUrl = baseUrl;
     }
 
@@ -51,28 +63,170 @@ public class CapsuleService {
         return capsuleRepository.save(capsule);
     }
 
-    /**
-     * 创建胶囊（带发送者信息和邀请）
-     */
     public Capsule createCapsuleWithInvitation(Capsule capsule, MultipartFile imageFile,
                                                String senderPhone, String recipientPhone) throws IOException {
         // 设置发送者
         capsule.setSenderPhone(senderPhone);
-
         // 如果有接收人手机号，设置为接收人
         if (recipientPhone != null && !recipientPhone.trim().isEmpty()) {
             capsule.setRecipientPhone(recipientPhone);
+            // 设置通知未发送状态
+            capsule.setNotificationSent(false);
         }
-
         // 保存胶囊
         Capsule savedCapsule = createCapsule(capsule, imageFile);
 
-        // 如果有接收人手机号，创建邀请
+        // 如果有接收人手机号，创建邀请（但不发送短信）
         if (recipientPhone != null && !recipientPhone.trim().isEmpty()) {
-            invitationService.createInvitation(savedCapsule.getId(), senderPhone, recipientPhone);
+            // 只创建邀请记录，不发送短信
+            createInvitationWithoutSms(savedCapsule.getId(), senderPhone, recipientPhone);
+            System.out.println("邀请已创建，短信将在解锁时发送");
         }
-
         return savedCapsule;
+    }
+
+    // 新增方法：创建邀请但不发送短信
+    private void createInvitationWithoutSms(Long capsuleId, String senderPhone, String recipientPhone) {
+        try {
+            Invitation invitation = new Invitation();
+            invitation.setCapsuleId(capsuleId);
+            invitation.setRecipientPhone(recipientPhone);
+            invitation.setInviteToken(generateInviteToken());
+            invitation.setStatus("PENDING");
+            invitation.setCreatedAt(LocalDateTime.now());
+            invitation.setExpiresAt(LocalDateTime.now().plusDays(7));
+
+            invitationRepository.save(invitation);
+            System.out.println("邀请记录已保存（不发送短信）");
+
+        } catch (Exception e) {
+            System.err.println("创建邀请记录失败: " + e.getMessage());
+        }
+    }
+
+    // 生成邀请令牌的辅助方法
+    private String generateInviteToken() {
+        return UUID.randomUUID().toString().replace("-", "");
+    }
+
+    @Scheduled(fixedRate = 60000)
+    public void checkAndUnlockCapsules() {
+        List<Capsule> expiredCapsules = capsuleRepository.findExpiredCapsules(LocalDateTime.now());
+        for (Capsule capsule : expiredCapsules) {
+            // 标记为已解锁
+            capsule.setIsUnlocked(true);
+
+            // 如果有接收人且未发送过通知，发送解锁短信（包含邀请链接）
+            if (capsule.getRecipientPhone() != null &&
+                    !capsule.getRecipientPhone().trim().isEmpty() &&
+                    !Boolean.TRUE.equals(capsule.getNotificationSent())) {
+
+                sendUnlockNotificationWithInvitation(capsule); // 发送包含邀请链接的解锁通知
+                capsule.setNotificationSent(true);
+            }
+
+            capsuleRepository.save(capsule);
+            System.out.println("胶囊解锁: ID=" + capsule.getId() +
+                    ", 标题=" + capsule.getTitle() +
+                    ", 解锁时间=" + LocalDateTime.now());
+        }
+        if (!expiredCapsules.isEmpty()) {
+            System.out.println("解锁了 " + expiredCapsules.size() + " 个胶囊");
+        }
+    }
+
+    // 新增方法：发送包含邀请链接的解锁通知
+    private void sendUnlockNotificationWithInvitation(Capsule capsule) {
+        try {
+            // 获取或创建邀请令牌
+            String inviteToken = getOrCreateInvitationToken(capsule.getId(), capsule.getRecipientPhone());
+            String inviteUrl = "http://localhost:8080/invitation?token=" + inviteToken;
+
+            String senderName = getSenderName(capsule.getSenderPhone());
+            String capsuleTitle = capsule.getTitle() != null ? capsule.getTitle() : "未命名";
+
+            String message = String.format(
+                    "【时光胶囊】%s发给您的时光胶囊《%s》已解锁！点击链接查看：%s",
+                    senderName, capsuleTitle, inviteUrl
+            );
+
+            System.out.println("=== 解锁邀请短信 ===");
+            System.out.println("收件人: " + capsule.getRecipientPhone());
+            System.out.println("内容: " + message);
+            System.out.println("==================");
+
+            // TODO: 如果需要实际发送短信，取消注释下面的代码
+            // smsService.sendCustomSms(capsule.getRecipientPhone(), message);
+
+        } catch (Exception e) {
+            System.err.println("发送解锁邀请通知失败: " + e.getMessage());
+        }
+    }
+
+    // 获取或创建邀请令牌
+    private String getOrCreateInvitationToken(Long capsuleId, String recipientPhone) {
+        try {
+            // 先查找是否已有邀请记录
+            Optional<Invitation> existingInvitation = invitationRepository
+                    .findByCapsuleIdAndRecipientPhone(capsuleId, recipientPhone);
+
+            if (existingInvitation.isPresent()) {
+                return existingInvitation.get().getInviteToken();
+            }
+
+            // 如果没有找到，创建新的邀请记录
+            Invitation newInvitation = new Invitation();
+            newInvitation.setCapsuleId(capsuleId);
+            newInvitation.setRecipientPhone(recipientPhone);
+            newInvitation.setInviteToken(generateInviteToken());
+            newInvitation.setStatus("PENDING");
+            newInvitation.setCreatedAt(LocalDateTime.now());
+            newInvitation.setExpiresAt(LocalDateTime.now().plusDays(7));
+
+            invitationRepository.save(newInvitation);
+            return newInvitation.getInviteToken();
+
+        } catch (Exception e) {
+            System.err.println("获取或创建邀请令牌失败: " + e.getMessage());
+            return "error-token"; //  fallback
+        }
+    }
+
+    // 获取发送者名称
+    private String getSenderName(String senderPhone) {
+        try {
+            Optional<User> user = userRepository.findByPhone(senderPhone);
+            return user.map(User::getNickname).orElse(senderPhone);
+        } catch (Exception e) {
+            return senderPhone;
+        }
+    }
+
+    /**
+     * Mock方式发送解锁通知短信
+     * TODO: 后续需要替换为真实短信服务
+     */
+    private void sendUnlockNotificationMock(Capsule capsule) {
+        try {
+            String message = String.format(
+                    "【时光胶囊】%s发给您的时光胶囊'%s'已解锁，请登录查看内容。",
+                    capsule.getSenderPhone(),
+                    capsule.getTitle() != null ? capsule.getTitle() : "未命名"
+            );
+
+            // Mock短信发送 - 仅打印到控制台
+            System.out.println("=== MOCK短信发送 ===");
+            System.out.println("收件人: " + capsule.getRecipientPhone());
+            System.out.println("内容: " + message);
+            System.out.println("=== MOCK短信结束 ===");
+
+            // TODO: 生产环境需要替换为真实短信发送
+            // smsService.sendSms(capsule.getRecipientPhone(), message);
+
+        } catch (Exception e) {
+            System.err.println("发送解锁通知失败: " + e.getMessage());
+            // 生产环境可能需要重试机制
+        }
     }
 
     /**
@@ -216,27 +370,7 @@ public class CapsuleService {
                 phone, keyword, keyword);
     }
 
-    /**
-     * 定时任务：检查并解锁到期的胶囊
-     */
-    @Scheduled(fixedRate = 60000) // 每分钟执行一次
-    public void checkAndUnlockCapsules() {
-        List<Capsule> expiredCapsules = capsuleRepository.findExpiredCapsules(LocalDateTime.now());
 
-        for (Capsule capsule : expiredCapsules) {
-            capsule.setIsUnlocked(true);
-            capsuleRepository.save(capsule);
-
-            // 记录解锁日志
-            System.out.println("胶囊解锁: ID=" + capsule.getId() +
-                    ", 标题=" + capsule.getTitle() +
-                    ", 解锁时间=" + LocalDateTime.now());
-        }
-
-        if (!expiredCapsules.isEmpty()) {
-            System.out.println("解锁了 " + expiredCapsules.size() + " 个胶囊");
-        }
-    }
 
     /**
      * 文件清理任务

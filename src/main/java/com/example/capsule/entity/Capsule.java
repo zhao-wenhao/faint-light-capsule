@@ -53,20 +53,25 @@ public class Capsule {
     @Column(name = "is_public")
     private Boolean isPublic = false;
 
-    // 构造方法
-    public Capsule() {
-        this.createdAt = LocalDateTime.now();
-        this.shareToken = generateShareToken();
-    }
+    @Column(name = "notification_sent")
+    private Boolean notificationSent = false; // 新增：通知是否已发送
 
-    public Capsule(String title, String content, LocalDateTime unlockTime, String senderPhone) {
+    public Capsule(Long id, String title, String content, String imagePath, LocalDateTime unlockTime, LocalDateTime createdAt, Boolean isUnlocked, String senderPhone, String recipientPhone, String shareToken, Boolean isPublic, Boolean notificationSent) {
+        this.id = id;
         this.title = title;
         this.content = content;
+        this.imagePath = imagePath;
         this.unlockTime = unlockTime;
+        this.createdAt = createdAt;
+        this.isUnlocked = isUnlocked;
         this.senderPhone = senderPhone;
-        this.createdAt = LocalDateTime.now();
-        this.isUnlocked = false;
-        this.shareToken = generateShareToken();
+        this.recipientPhone = recipientPhone;
+        this.shareToken = shareToken;
+        this.isPublic = isPublic;
+        this.notificationSent = notificationSent;
+    }
+
+    public Capsule() {
     }
 
     // 生成分享令牌
@@ -215,5 +220,16 @@ public class Capsule {
         if (shareToken == null) {
             shareToken = generateShareToken();
         }
+    }
+
+    public Boolean getNotificationSent() {
+        return notificationSent;
+    }
+    public void setNotificationSent(Boolean notificationSent) {
+        this.notificationSent = notificationSent;
+    }
+    // 便捷方法
+    public boolean isNotificationSent() {
+        return Boolean.TRUE.equals(notificationSent);
     }
 }
