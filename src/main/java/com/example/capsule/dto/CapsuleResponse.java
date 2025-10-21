@@ -15,6 +15,8 @@ public class CapsuleResponse {
     private LocalDateTime unlockTime;
     private LocalDateTime createdAt;
     private Boolean isUnlocked;
+    private Boolean isPublic;
+
 
     // 构造方法
     public CapsuleResponse() {}
@@ -26,7 +28,7 @@ public class CapsuleResponse {
         this.unlockTime = capsule.getUnlockTime();
         this.createdAt = capsule.getCreatedAt();
         this.isUnlocked = capsule.getIsUnlocked();
-
+        this.isPublic=capsule.getIsPublic();
         // 修复：构建完整的图片URL
         if (capsule.getImagePath() != null && !capsule.getImagePath().isEmpty()) {
             String imagePath = capsule.getImagePath();
@@ -95,5 +97,11 @@ public class CapsuleResponse {
         isUnlocked = unlocked;
     }
 
+    public Boolean getPublic() {
+        return isPublic;
+    }
 
+    public void setPublic(Boolean aPublic) {
+        isPublic = aPublic;
+    }
 }

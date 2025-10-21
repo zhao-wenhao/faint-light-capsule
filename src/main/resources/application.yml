@@ -1,4 +1,7 @@
 spring:
+  server:
+    address: 0.0.0.0  # 确保监听 IPv4，避免 cloudflared 连接 [::1] 失败
+    port: 8080
   # 数据源配置
   datasource:
     url: jdbc:sqlite:./capsule.db
@@ -7,7 +10,7 @@ spring:
     password:
   sql:
     init:
-      mode: always
+      mode: never
       schema-locations: classpath:schema.sql
   h2:
     console:
@@ -53,7 +56,7 @@ spring:
 # 应用配置
 app:
   upload-dir: ./upload
-  base-url: http://localhost:8080
+  base-url: https://expensive-monroe-moms-revenues.trycloudflare.com
   file:
     cleanup:
       enabled: true
@@ -68,6 +71,8 @@ sms:
       - 13271267723
       - 13271267113
       - 13271267223
+      - 18303619387
+      - 15638801672
 
   # 阿里云配置（测试模式下可忽略）
   aliyun:

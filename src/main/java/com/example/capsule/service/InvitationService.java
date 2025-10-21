@@ -32,7 +32,7 @@ public class InvitationService {
      */
     private void sendInvitationNotification(String senderPhone, String recipientPhone, Invitation invitation) {
         // 生成指向邀请页面的链接，而不是直接指向API
-        String inviteUrl = "http://localhost:8080/invitation?token=" + invitation.getInviteToken();
+        String inviteUrl = "https://expensive-monroe-moms-revenues.trycloudflare.com/invitation?token=" + invitation.getInviteToken();
 
         String senderName = userRepository.findByPhone(senderPhone)
                 .map(User::getNickname)

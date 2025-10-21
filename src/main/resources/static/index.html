@@ -897,7 +897,7 @@
 console.log("时光胶囊前端应用已启动");
 
 // API基础地址
-const API_BASE = '/api';
+const API_BASE = 'https://expensive-monroe-moms-revenues.trycloudflare.com/api';
 
 // 全局变量
 let authToken = localStorage.getItem('authToken');
@@ -960,7 +960,7 @@ document.addEventListener('DOMContentLoaded', function() {
 function setDefaultUnlockTime() {
     try {
         const now = new Date();
-        const oneMinuteLater = new Date(now.getTime() + 60000); // 1分钟后
+        const oneMinuteLater = new Date(now.getTime() + 120000); // 2分钟后
 
         const formattedTime = formatDateTimeLocal(oneMinuteLater);
         const unlockTimeInput = document.getElementById('unlockTime');
@@ -1716,8 +1716,9 @@ function createCapsuleCard(capsule, tabName, isPinned = false) {
     const statusText = capsule.unlocked ? '✅ 已解锁' : '⏳ 未解锁';
 
     // 可见性状态
-    const visibilityClass = capsule.isPublic ? 'status-public' : 'status-private';
-    const visibilityText = capsule.isPublic ? '🌐 公开' : '🔒 私有';
+const isPublic = (capsule.isPublic === true || capsule.isPublic === 1) || (capsule.public === true || capsule.public === 1);
+const visibilityClass = isPublic ? 'status-public' : 'status-private';
+const visibilityText = isPublic ? '🌐 公开' : '🔒 私有';
 
     const timeInfo = capsule.unlocked ?
         `解锁于: ${new Date(capsule.unlockTime).toLocaleString('zh-CN')}` :
@@ -1902,16 +1903,16 @@ document.getElementById('create-form').addEventListener('submit', async function
             console.log('胶囊创建成功:', result);
             Toast.show('创建成功', '时光胶囊创建成功！', 'success');
 
-            // 表单重置时也重新设置默认时间
-document.getElementById('create-form')?.addEventListener('reset', function() {
-    setTimeout(setDefaultUnlockTime, 100);
-});
-            selectVisibility('private'); // 重置为私有选项
+                // 清空表单内容
+               document.getElementById('create-form').reset();
 
-            // 设置默认解锁时间为一分钟后
-const oneMinuteLater = new Date();
-oneMinuteLater.setMinutes(oneMinuteLater.getMinutes() + 1);
-document.getElementById('unlockTime').value = oneMinuteLater.toISOString().slice(0, 16);
+            // 重新设置默认解锁时间
+           setDefaultUnlockTime();
+           // 重置可见性选择为私有
+           selectVisibility('private');
+
+
+
             // 1.5秒后自动跳转到我创建的页面
             setTimeout(function() {
                 console.log('自动跳转到我创建的页面');

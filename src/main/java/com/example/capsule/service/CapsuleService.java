@@ -140,7 +140,7 @@ public class CapsuleService {
         try {
             // 获取或创建邀请令牌
             String inviteToken = getOrCreateInvitationToken(capsule.getId(), capsule.getRecipientPhone());
-            String inviteUrl = "http://localhost:8080/invitation?token=" + inviteToken;
+            String inviteUrl = "https://expensive-monroe-moms-revenues.trycloudflare.com/invitation?token=" + inviteToken;
 
             String senderName = getSenderName(capsule.getSenderPhone());
             String capsuleTitle = capsule.getTitle() != null ? capsule.getTitle() : "未命名";
