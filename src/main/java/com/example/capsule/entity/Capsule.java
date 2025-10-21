@@ -16,7 +16,6 @@ public class Capsule {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @NotBlank(message = "标题不能为空")
     @Column(nullable = false)
     private String title;
 

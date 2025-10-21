@@ -9,7 +9,6 @@ import java.time.LocalDateTime;
  */
 public class CapsuleRequest {
 
-    @NotBlank(message = "标题不能为空")
     private String title;
 
     @NotBlank(message = "内容不能为空")
